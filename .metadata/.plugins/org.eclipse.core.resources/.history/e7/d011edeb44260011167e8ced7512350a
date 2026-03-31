@@ -1,0 +1,17 @@
+server:
+  port: 6003
+
+spring:
+  application:
+    name: founderlink-api-gateway
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:6002/eureka/
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: "*"

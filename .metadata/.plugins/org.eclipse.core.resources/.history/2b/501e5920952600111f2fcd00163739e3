@@ -1,0 +1,5 @@
+package com.founderlink.messagingservice.service;
+
+public class MessageService {
+
+}

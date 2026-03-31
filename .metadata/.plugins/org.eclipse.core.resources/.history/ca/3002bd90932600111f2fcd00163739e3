@@ -1,0 +1,5 @@
+package com.founderlink.teamservice.controller;
+
+public class TeamMemberController {
+
+}

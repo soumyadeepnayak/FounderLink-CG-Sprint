@@ -1,0 +1,5 @@
+package com.founderlink.investmentservice.dto.client;
+
+public class StartupResponse {
+
+}

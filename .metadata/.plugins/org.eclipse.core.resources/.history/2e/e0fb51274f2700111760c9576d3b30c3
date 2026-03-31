@@ -1,0 +1,5 @@
+spring:
+  application:
+    name: founderlink-notification-service
+  config:
+    import: optional:configserver:${CONFIG_SERVER_URL:http://localhost:6001}

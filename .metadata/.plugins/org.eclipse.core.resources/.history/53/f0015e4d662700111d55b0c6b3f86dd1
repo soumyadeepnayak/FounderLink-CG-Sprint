@@ -1,0 +1,91 @@
+package com.founderlink.startupservice.service;
+
+import java.util.List;
+
+import org.springframework.stereotype.Service;
+
+import com.founderlink.startupservice.dto.StartupRequest;
+import com.founderlink.startupservice.entity.Startup;
+import com.founderlink.startupservice.event.StartupCreatedEvent;
+import com.founderlink.startupservice.publisher.StartupEventPublisher;
+import com.founderlink.startupservice.repository.StartupRepository;
+
+@Service
+public class StartupService {
+
+    private final StartupRepository repository;
+    private final StartupEventPublisher publisher;
+
+    public StartupService(StartupRepository repository, StartupEventPublisher publisher) {
+        this.repository = repository;
+        this.publisher = publisher;
+    }
+
+    public Startup createStartup(StartupRequest request) {
+        Startup startup = new Startup();
+        startup.setStartupName(request.getStartupName());
+        startup.setDomain(request.getDomain());
+        startup.setFundingStage(request.getFundingStage());
+        startup.setDescription(request.getDescription());
+        startup.setFounderEmail(request.getFounderEmail());
+        startup.setValuation(request.getValuation());
+        startup.setLocation(request.getLocation());
+
+        Startup savedStartup = repository.save(startup);
+
+        StartupCreatedEvent event = new StartupCreatedEvent(
+                savedStartup.getStartupName(),
+                savedStartup.getFounderEmail(),
+                savedStartup.getDomain()
+        );
+
+        publisher.publishStartupCreatedEvent(event);
+
+        return savedStartup;
+    }
+
+    public List<Startup> getAllStartups() {
+        return repository.findAll();
+    }
+
+    public Startup getStartupById(Long id) {
+        return repository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Startup not found with id: " + id));
+    }
+
+    public List<Startup> getByFounderEmail(String founderEmail) {
+        return repository.findByFounderEmail(founderEmail);
+    }
+
+    public List<Startup> getByDomain(String domain) {
+        return repository.findByDomain(domain);
+    }
+
+    public Startup getByStartupNameExact(String startupName) {
+        return repository.findByStartupName(startupName)
+                .orElseThrow(() -> new RuntimeException("Startup not found with name: " + startupName));
+    }
+
+    public Startup updateStartup(Long id, StartupRequest request) {
+        Startup startup = repository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Startup not found with id: " + id));
+
+        startup.setStartupName(request.getStartupName());
+        startup.setDomain(request.getDomain());
+        startup.setFundingStage(request.getFundingStage());
+        startup.setDescription(request.getDescription());
+        startup.setFounderEmail(request.getFounderEmail());
+        startup.setValuation(request.getValuation());
+        startup.setLocation(request.getLocation());
+
+        return repository.save(startup);
+    }
+
+    public String deleteStartup(Long id) {
+        Startup startup = repository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Startup not found with id: " + id));
+
+        repository.delete(startup);
+        return "Startup deleted successfully";
+    }
+}

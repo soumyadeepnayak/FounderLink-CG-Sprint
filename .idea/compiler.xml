@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="CompilerConfiguration">
+    <annotationProcessing>
+      <profile name="Maven default annotation processors profile" enabled="true">
+        <sourceOutputDir name="target/generated-sources/annotations" />
+        <sourceTestOutputDir name="target/generated-test-sources/test-annotations" />
+        <outputRelativeToContentRoot value="true" />
+        <module name="founderlink-team-service" />
+        <module name="founderlink-config-server" />
+        <module name="founderlink-api-gateway" />
+        <module name="founderlink-eureka-server" />
+        <module name="founderlink-auth-service" />
+        <module name="founderlink-messaging-service" />
+        <module name="founderlink-startup-service" />
+        <module name="founderlink-investment-service" />
+        <module name="founderlink-notification-service" />
+        <module name="founderlink-user-service" />
+      </profile>
+    </annotationProcessing>
+  </component>
+  <component name="JavacSettings">
+    <option name="ADDITIONAL_OPTIONS_OVERRIDE">
+      <module name="founderlink-api-gateway" options="-parameters" />
+      <module name="founderlink-auth-service" options="-parameters" />
+      <module name="founderlink-config-server" options="-parameters" />
+      <module name="founderlink-eureka-server" options="-parameters" />
+      <module name="founderlink-investment-service" options="-parameters" />
+      <module name="founderlink-messaging-service" options="-parameters" />
+      <module name="founderlink-notification-service" options="-parameters" />
+      <module name="founderlink-startup-service" options="-parameters" />
+      <module name="founderlink-team-service" options="-parameters" />
+      <module name="founderlink-user-service" options="-parameters" />
+    </option>
+  </component>
+</project>

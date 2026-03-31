@@ -1,0 +1,5 @@
+package com.founderlink.startupservice.entity;
+
+public class Startup {
+
+}

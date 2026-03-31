@@ -1,0 +1,5 @@
+package com.founderlink.authservice.dto;
+
+public class LoginRequest {
+
+}

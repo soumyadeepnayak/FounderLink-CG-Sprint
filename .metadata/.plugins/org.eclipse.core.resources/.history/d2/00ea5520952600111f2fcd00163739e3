@@ -1,0 +1,5 @@
+package com.founderlink.messagingservice.exception;
+
+public class GlobalExceptionHandler {
+
+}

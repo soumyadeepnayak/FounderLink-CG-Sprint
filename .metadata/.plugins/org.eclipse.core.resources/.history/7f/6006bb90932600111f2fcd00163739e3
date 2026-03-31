@@ -1,0 +1,5 @@
+package com.founderlink.teamservice.exception;
+
+public class GlobalExceptionHandler {
+
+}

@@ -1,0 +1,65 @@
+package com.founderlink.teamservice.controller;
+
+import java.util.List;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import com.founderlink.teamservice.dto.TeamMemberRequest;
+import com.founderlink.teamservice.entity.TeamMember;
+import com.founderlink.teamservice.service.TeamMemberService;
+
+import jakarta.validation.Valid;
+
+@RestController
+@RequestMapping("/api/teams")
+public class TeamMemberController {
+
+    private final TeamMemberService service;
+
+    public TeamMemberController(TeamMemberService service) {
+        this.service = service;
+    }
+
+    @PostMapping
+    public ResponseEntity<TeamMember> createMember(@Valid @RequestBody TeamMemberRequest request) {
+        return new ResponseEntity<>(service.createMember(request), HttpStatus.CREATED);
+    }
+
+    @GetMapping
+    public ResponseEntity<List<TeamMember>> getAllMembers() {
+        return ResponseEntity.ok(service.getAllMembers());
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<TeamMember> getById(@PathVariable Long id) {
+        return ResponseEntity.ok(service.getById(id));
+    }
+
+    @GetMapping("/startup/{startupName}")
+    public ResponseEntity<List<TeamMember>> getByStartupName(@PathVariable String startupName) {
+        return ResponseEntity.ok(service.getByStartupName(startupName));
+    }
+
+    @GetMapping("/email/{email}")
+    public ResponseEntity<TeamMember> getByEmail(@PathVariable String email) {
+        return ResponseEntity.ok(service.getByEmail(email));
+    }
+
+    @GetMapping("/role/{role}")
+    public ResponseEntity<List<TeamMember>> getByRole(@PathVariable String role) {
+        return ResponseEntity.ok(service.getByRole(role));
+    }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<TeamMember> updateMember(@PathVariable Long id,
+                                                   @Valid @RequestBody TeamMemberRequest request) {
+        return ResponseEntity.ok(service.updateMember(id, request));
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<String> deleteMember(@PathVariable Long id) {
+        return ResponseEntity.ok(service.deleteMember(id));
+    }
+}

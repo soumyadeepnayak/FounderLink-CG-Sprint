@@ -1,0 +1,5 @@
+package com.founderlink.notificationservice.entity;
+
+public class Notification {
+
+}

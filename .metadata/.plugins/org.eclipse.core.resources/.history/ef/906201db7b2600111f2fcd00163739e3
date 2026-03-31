@@ -1,0 +1,5 @@
+package com.founderlink.userservice.exception;
+
+public class GlobalExceptionHandler {
+
+}

@@ -1,0 +1,147 @@
+package com.founderlink.teamservice;
+
+import com.founderlink.teamservice.entity.InvitationStatus;
+import com.founderlink.teamservice.dto.JoinRequest;
+import com.founderlink.teamservice.entity.TeamInvitation;
+import com.founderlink.teamservice.entity.TeamMember;
+import com.founderlink.teamservice.publisher.TeamEventPublisher;
+import com.founderlink.teamservice.repository.TeamInvitationRepository;
+import com.founderlink.teamservice.repository.TeamMemberRepository;
+import com.founderlink.teamservice.service.TeamMemberService;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.util.List;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+
+@ExtendWith(MockitoExtension.class)
+class TeamMemberServiceTest {
+
+    @Mock private TeamMemberRepository memberRepository;
+    @Mock private TeamInvitationRepository invitationRepository;
+    @Mock private TeamEventPublisher eventPublisher;
+
+    @InjectMocks
+    private TeamMemberService service;
+
+    private TeamInvitation mockInvitation;
+    private TeamMember mockMember;
+
+    @BeforeEach
+    void setUp() {
+        mockInvitation = new TeamInvitation();
+        mockInvitation.setId(1L);
+        mockInvitation.setStartupName("EduReach");
+        mockInvitation.setMemberEmail("charlie@techies.com");
+        mockInvitation.setRole("CTO");
+        mockInvitation.setStatus(InvitationStatus.PENDING);
+
+        mockMember = new TeamMember();
+        mockMember.setId(1L);
+        mockMember.setStartupName("EduReach");
+        mockMember.setMemberEmail("charlie@techies.com");
+        mockMember.setMemberName("Charlie Dev");
+        mockMember.setRole("CTO");
+    }
+
+    @Test
+    void inviteMember_Success() {
+        InviteRequest request = new InviteRequest();
+        request.setStartupName("EduReach");
+        request.setMemberEmail("charlie@techies.com");
+        request.setRole("CTO");
+
+        when(invitationRepository.save(any(TeamInvitation.class))).thenReturn(mockInvitation);
+
+        TeamInvitation result = service.inviteMember(request);
+
+        assertNotNull(result);
+        assertEquals("charlie@techies.com", result.getMemberEmail());
+        assertEquals("PENDING", result.getStatus());
+        verify(invitationRepository).save(any(TeamInvitation.class));
+    }
+
+    @Test
+    void joinStartup_Success() {
+        JoinRequest request = new JoinRequest();
+        request.setInvitationId(1L);
+        request.setMemberEmail("charlie@techies.com");
+        request.setMemberName("Charlie Dev");
+        request.setExperience("5 years full-stack");
+        request.setSkills("Java, Spring Boot");
+
+        when(invitationRepository.findById(1L)).thenReturn(Optional.of(mockInvitation));
+        when(memberRepository.save(any(TeamMember.class))).thenReturn(mockMember);
+        doNothing().when(eventPublisher).publishTeamMemberAddedEvent(any());
+
+        TeamMember result = service.joinStartup(request);
+
+        assertNotNull(result);
+        assertEquals("Charlie Dev", result.getMemberName());
+        verify(memberRepository).save(any(TeamMember.class));
+        verify(eventPublisher).publishTeamMemberAddedEvent(any());
+    }
+
+    @Test
+    void getAllMembers_ReturnsList() {
+        when(memberRepository.findAll()).thenReturn(List.of(mockMember));
+
+        List<TeamMember> result = service.getAllMembers();
+
+        assertEquals(1, result.size());
+    }
+
+    @Test
+    void getById_Success() {
+        when(memberRepository.findById(1L)).thenReturn(Optional.of(mockMember));
+
+        TeamMember result = service.getById(1L);
+
+        assertNotNull(result);
+        assertEquals("Charlie Dev", result.getMemberName());
+    }
+
+    @Test
+    void getById_ThrowsWhenNotFound() {
+        when(memberRepository.findById(99L)).thenReturn(Optional.empty());
+
+        assertThrows(RuntimeException.class, () -> service.getById(99L));
+    }
+
+    @Test
+    void getByStartupName_ReturnsList() {
+        when(memberRepository.findByStartupName("EduReach")).thenReturn(List.of(mockMember));
+
+        List<TeamMember> result = service.getByStartupName("EduReach");
+
+        assertEquals(1, result.size());
+    }
+
+    @Test
+    void deleteMember_Success() {
+        when(memberRepository.findById(1L)).thenReturn(Optional.of(mockMember));
+        doNothing().when(memberRepository).delete(mockMember);
+
+        assertDoesNotThrow(() -> service.deleteMember(1L));
+        verify(memberRepository).delete(mockMember);
+    }
+
+    @Test
+    void getInvitationsByEmail_ReturnsList() {
+        when(invitationRepository.findByMemberEmail("charlie@techies.com"))
+                .thenReturn(List.of(mockInvitation));
+
+        List<TeamInvitation> result = service.getInvitationsByEmail("charlie@techies.com");
+
+        assertEquals(1, result.size());
+        assertEquals("charlie@techies.com", result.get(0).getMemberEmail());
+    }
+}

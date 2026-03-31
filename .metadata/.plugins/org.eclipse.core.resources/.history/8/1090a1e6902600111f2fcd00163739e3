@@ -1,0 +1,80 @@
+package com.founderlink.investmentservice.service;
+
+import java.util.List;
+
+import org.springframework.stereotype.Service;
+
+import com.founderlink.investmentservice.dto.InvestmentRequest;
+import com.founderlink.investmentservice.entity.Investment;
+import com.founderlink.investmentservice.repository.InvestmentRepository;
+
+@Service
+public class InvestmentService {
+
+    private final InvestmentRepository repository;
+
+    public InvestmentService(InvestmentRepository repository) {
+        this.repository = repository;
+    }
+
+    public Investment createInvestment(InvestmentRequest request) {
+        Investment investment = new Investment();
+        investment.setInvestorName(request.getInvestorName());
+        investment.setInvestorEmail(request.getInvestorEmail());
+        investment.setStartupName(request.getStartupName());
+        investment.setFounderEmail(request.getFounderEmail());
+        investment.setAmountOffered(request.getAmountOffered());
+        investment.setStatus(request.getStatus());
+        investment.setNotes(request.getNotes());
+
+        return repository.save(investment);
+    }
+
+    public List<Investment> getAllInvestments() {
+        return repository.findAll();
+    }
+
+    public Investment getById(Long id) {
+        return repository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Investment not found with id: " + id));
+    }
+
+    public List<Investment> getByInvestorEmail(String email) {
+        return repository.findByInvestorEmail(email);
+    }
+
+    public List<Investment> getByFounderEmail(String email) {
+        return repository.findByFounderEmail(email);
+    }
+
+    public List<Investment> getByStartupName(String startupName) {
+        return repository.findByStartupName(startupName);
+    }
+
+    public List<Investment> getByStatus(String status) {
+        return repository.findByStatus(status);
+    }
+
+    public Investment updateInvestment(Long id, InvestmentRequest request) {
+        Investment investment = repository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Investment not found with id: " + id));
+
+        investment.setInvestorName(request.getInvestorName());
+        investment.setInvestorEmail(request.getInvestorEmail());
+        investment.setStartupName(request.getStartupName());
+        investment.setFounderEmail(request.getFounderEmail());
+        investment.setAmountOffered(request.getAmountOffered());
+        investment.setStatus(request.getStatus());
+        investment.setNotes(request.getNotes());
+
+        return repository.save(investment);
+    }
+
+    public String deleteInvestment(Long id) {
+        Investment investment = repository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Investment not found with id: " + id));
+
+        repository.delete(investment);
+        return "Investment deleted successfully";
+    }
+}

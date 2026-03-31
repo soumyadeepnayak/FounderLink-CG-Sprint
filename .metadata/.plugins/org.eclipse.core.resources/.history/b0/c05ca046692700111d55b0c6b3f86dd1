@@ -1,0 +1,37 @@
+package com.founderlink.notificationservice.event;
+
+import java.io.Serializable;
+
+public class StartupCreatedEvent implements Serializable {
+
+    private String startupName;
+    private String founderEmail;
+    private String domain;
+
+    public StartupCreatedEvent() {
+    }
+
+    public String getStartupName() {
+        return startupName;
+    }
+
+    public void setStartupName(String startupName) {
+        this.startupName = startupName;
+    }
+
+    public String getFounderEmail() {
+        return founderEmail;
+    }
+
+    public void setFounderEmail(String founderEmail) {
+        this.founderEmail = founderEmail;
+    }
+
+    public String getDomain() {
+        return domain;
+    }
+
+    public void setDomain(String domain) {
+        this.domain = domain;
+    }
+}

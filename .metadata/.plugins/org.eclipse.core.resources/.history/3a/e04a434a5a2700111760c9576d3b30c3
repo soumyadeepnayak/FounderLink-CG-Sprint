@@ -1,0 +1,13 @@
+spring:
+  application:
+    name: founderlink-api-gateway
+  config:
+    import: configserver:http://config-server:6001
+  cloud:
+    config:
+      fail-fast: true
+      retry:
+        initial-interval: 2000
+        max-attempts: 10
+        max-interval: 5000
+        multiplier: 1.5

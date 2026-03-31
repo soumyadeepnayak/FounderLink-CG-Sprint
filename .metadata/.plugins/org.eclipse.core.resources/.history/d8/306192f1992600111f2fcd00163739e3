@@ -1,0 +1,5 @@
+package com.founderlink.startupservice.publisher;
+
+public class StartupEventPublisher {
+
+}

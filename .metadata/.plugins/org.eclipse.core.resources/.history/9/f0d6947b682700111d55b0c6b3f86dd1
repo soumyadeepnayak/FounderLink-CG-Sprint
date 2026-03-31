@@ -1,0 +1,94 @@
+package com.founderlink.teamservice.service;
+
+import java.util.List;
+
+import org.springframework.stereotype.Service;
+
+import com.founderlink.teamservice.dto.TeamMemberRequest;
+import com.founderlink.teamservice.entity.TeamMember;
+import com.founderlink.teamservice.event.TeamMemberAddedEvent;
+import com.founderlink.teamservice.publisher.TeamEventPublisher;
+import com.founderlink.teamservice.repository.TeamMemberRepository;
+
+@Service
+public class TeamMemberService {
+
+    private final TeamMemberRepository repository;
+    private final TeamEventPublisher publisher;
+
+    public TeamMemberService(TeamMemberRepository repository, TeamEventPublisher publisher) {
+        this.repository = repository;
+        this.publisher = publisher;
+    }
+
+    public TeamMember createMember(TeamMemberRequest request) {
+        repository.findByMemberEmail(request.getMemberEmail()).ifPresent(member -> {
+            throw new RuntimeException("Member already exists with email: " + request.getMemberEmail());
+        });
+
+        TeamMember member = new TeamMember();
+        member.setStartupName(request.getStartupName());
+        member.setMemberName(request.getMemberName());
+        member.setMemberEmail(request.getMemberEmail());
+        member.setRole(request.getRole());
+        member.setExperience(request.getExperience());
+        member.setSkills(request.getSkills());
+
+        TeamMember savedMember = repository.save(member);
+
+        TeamMemberAddedEvent event = new TeamMemberAddedEvent(
+                savedMember.getStartupName(),
+                savedMember.getMemberName(),
+                savedMember.getMemberEmail(),
+                savedMember.getRole()
+        );
+
+        publisher.publishTeamMemberAddedEvent(event);
+
+        return savedMember;
+    }
+
+    public List<TeamMember> getAllMembers() {
+        return repository.findAll();
+    }
+
+    public TeamMember getById(Long id) {
+        return repository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Team member not found with id: " + id));
+    }
+
+    public List<TeamMember> getByStartupName(String startupName) {
+        return repository.findByStartupName(startupName);
+    }
+
+    public TeamMember getByEmail(String email) {
+        return repository.findByMemberEmail(email)
+                .orElseThrow(() -> new RuntimeException("Team member not found with email: " + email));
+    }
+
+    public List<TeamMember> getByRole(String role) {
+        return repository.findByRole(role);
+    }
+
+    public TeamMember updateMember(Long id, TeamMemberRequest request) {
+        TeamMember member = repository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Team member not found with id: " + id));
+
+        member.setStartupName(request.getStartupName());
+        member.setMemberName(request.getMemberName());
+        member.setMemberEmail(request.getMemberEmail());
+        member.setRole(request.getRole());
+        member.setExperience(request.getExperience());
+        member.setSkills(request.getSkills());
+
+        return repository.save(member);
+    }
+
+    public String deleteMember(Long id) {
+        TeamMember member = repository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Team member not found with id: " + id));
+
+        repository.delete(member);
+        return "Team member deleted successfully";
+    }
+}

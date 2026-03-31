@@ -1,0 +1,34 @@
+server:
+  port: 6004
+
+spring:
+  application:
+    name: founderlink-auth-service
+
+  datasource:
+    url: jdbc:mysql://mysql:3306/founderlink_auth_db?createDatabaseIfNotExist=true&useSSL=false&serverTimezone=UTC
+    username: root
+    password: 1100
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://eureka-server:6002/eureka/
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: "*"
+
+jwt:
+  secret: founderlinkSecretKeyFounderlinkSecretKey123456
+  expiration: 86400000

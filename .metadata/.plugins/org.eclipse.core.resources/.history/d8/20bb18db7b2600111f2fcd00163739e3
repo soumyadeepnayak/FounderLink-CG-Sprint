@@ -1,0 +1,13 @@
+package com.founderlink.userservice;
+
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+
+@SpringBootApplication
+public class FounderlinkUserServiceApplication {
+
+	public static void main(String[] args) {
+		SpringApplication.run(FounderlinkUserServiceApplication.class, args);
+	}
+
+}

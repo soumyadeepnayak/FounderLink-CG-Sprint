@@ -1,0 +1,5 @@
+package com.founderlink.apigateway.filter;
+
+public class JwtAuthenticationFilter {
+
+}

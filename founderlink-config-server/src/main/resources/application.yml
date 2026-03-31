@@ -1,0 +1,23 @@
+server:
+  port: 6001
+
+spring:
+  application:
+    name: founderlink-config-server
+  profiles:
+    active: native
+  cloud:
+    config:
+      server:
+        native:
+          search-locations: classpath:/config
+
+eureka:
+  client:
+    enabled: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: "*"

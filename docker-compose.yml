@@ -1,0 +1,359 @@
+version: '3.8'
+
+services:
+
+  # ── Infrastructure ──────────────────────────────────────────
+
+  mysql:
+    image: mysql:8.0
+    container_name: founderlink-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: 1100
+      MYSQL_USER: founderlink
+      MYSQL_PASSWORD: 1100
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p1100"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - founderlink-net
+
+  rabbitmq:
+    image: rabbitmq:3.13-management
+    container_name: founderlink-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    ports:
+      - "5672:5672"
+      - "15672:15672"   # Management UI
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - founderlink-net
+
+  zipkin:
+    image: openzipkin/zipkin:latest
+    container_name: founderlink-zipkin
+    ports:
+      - "9411:9411"
+    networks:
+      - founderlink-net
+
+  # ── Code Quality: SonarQube ──────────────────────────────────
+
+  sonar-db:
+    image: postgres:15-alpine
+    container_name: founderlink-sonar-db
+    environment:
+      POSTGRES_USER: sonar
+      POSTGRES_PASSWORD: sonar
+      POSTGRES_DB: sonarqube
+    volumes:
+      - sonar_postgres_data:/var/lib/postgresql/data
+    networks:
+      - founderlink-net
+
+  sonarqube:
+    image: sonarqube:10.4-community
+    container_name: founderlink-sonarqube
+    depends_on:
+      - sonar-db
+    ports:
+      - "9000:9000"
+    environment:
+      SONAR_JDBC_URL: jdbc:postgresql://sonar-db:5432/sonarqube
+      SONAR_JDBC_USERNAME: sonar
+      SONAR_JDBC_PASSWORD: sonar
+    volumes:
+      - sonar_data:/opt/sonarqube/data
+      - sonar_extensions:/opt/sonarqube/extensions
+      - sonar_logs:/opt/sonarqube/logs
+    networks:
+      - founderlink-net
+
+  # ── Observability: Loki + Grafana ────────────────────────────
+
+  loki:
+    image: grafana/loki:2.9.4
+    container_name: founderlink-loki
+    ports:
+      - "3100:3100"
+    volumes:
+      - ./loki/loki-config.yml:/etc/loki/local-config.yaml
+      - loki_data:/loki
+    command: -config.file=/etc/loki/local-config.yaml
+    healthcheck:
+      test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:3100/ready || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - founderlink-net
+
+  grafana:
+    image: grafana/grafana:10.3.3
+    container_name: founderlink-grafana
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning
+      - grafana_data:/var/lib/grafana
+    depends_on:
+      loki:
+        condition: service_healthy
+    networks:
+      - founderlink-net
+
+
+
+  # ── Spring Cloud Infrastructure ─────────────────────────────
+
+  config-server:
+    build: ./founderlink-config-server
+    container_name: founderlink-config-server
+    ports:
+      - "6001:6001"
+    environment:
+      SPRING_PROFILES_ACTIVE: native
+      SERVER_PORT: 6001
+    healthcheck:
+      # Change from "curl" to "wget"
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:6001/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+    networks:
+      - founderlink-net
+
+  eureka-server:
+    build: ./founderlink-eureka-server
+    container_name: founderlink-eureka-server
+    ports:
+      - "6002:6002"
+    environment:
+      SPRING_CONFIG_IMPORT: configserver:http://config-server:6001
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:6002/eureka/
+    depends_on:
+      config-server:
+        condition: service_healthy
+    healthcheck:
+      # Change from "curl" to "wget"
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:6002/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+    networks:
+      - founderlink-net
+
+  api-gateway:
+    build: ./founderlink-api-gateway
+    container_name: founderlink-api-gateway
+    ports:
+      - "6003:6003"
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      SPRING_CONFIG_IMPORT: configserver:http://config-server:6001
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:6002/eureka/
+      MANAGEMENT_ZIPKIN_TRACING_ENDPOINT: http://zipkin:9411/api/v2/spans
+      LOKI_URL: http://loki:3100
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+    networks:
+      - founderlink-net
+
+  # ── Microservices ────────────────────────────────────────────
+
+  auth-service:
+    build: ./founderlink-auth-service
+    container_name: founderlink-auth-service
+    ports:
+      - "6004:6004"
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      SPRING_CONFIG_IMPORT: configserver:http://config-server:6001
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:6002/eureka/
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/founderlink_auth_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: 1100
+      MANAGEMENT_ZIPKIN_TRACING_ENDPOINT: http://zipkin:9411/api/v2/spans
+      LOKI_URL: http://loki:3100
+    depends_on:
+      mysql:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+    networks:
+      - founderlink-net
+
+  user-service:
+    build: ./founderlink-user-service
+    container_name: founderlink-user-service
+    ports:
+      - "6005:6005"
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      SPRING_CONFIG_IMPORT: configserver:http://config-server:6001
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:6002/eureka/
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/founderlink_user_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: 1100
+      MANAGEMENT_ZIPKIN_TRACING_ENDPOINT: http://zipkin:9411/api/v2/spans
+      LOKI_URL: http://loki:3100
+    depends_on:
+      mysql:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+    networks:
+      - founderlink-net
+
+  startup-service:
+    build: ./founderlink-startup-service
+    container_name: founderlink-startup-service
+    ports:
+      - "6006:6006"
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      SPRING_CONFIG_IMPORT: configserver:http://config-server:6001
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:6002/eureka/
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/founderlink_startup_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: 1100
+      SPRING_RABBITMQ_HOST: rabbitmq
+      MANAGEMENT_ZIPKIN_TRACING_ENDPOINT: http://zipkin:9411/api/v2/spans
+      LOKI_URL: http://loki:3100
+    depends_on:
+      mysql:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+    networks:
+      - founderlink-net
+
+  investment-service:
+    build: ./founderlink-investment-service
+    container_name: founderlink-investment-service
+    ports:
+      - "6007:6007"
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      SPRING_CONFIG_IMPORT: configserver:http://config-server:6001
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:6002/eureka/
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/founderlink_investment_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: 1100
+      SPRING_RABBITMQ_HOST: rabbitmq
+      MANAGEMENT_ZIPKIN_TRACING_ENDPOINT: http://zipkin:9411/api/v2/spans
+      LOKI_URL: http://loki:3100
+    depends_on:
+      mysql:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+    networks:
+      - founderlink-net
+
+  team-service:
+    build: ./founderlink-team-service
+    container_name: founderlink-team-service
+    ports:
+      - "6008:6008"
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      SPRING_CONFIG_IMPORT: configserver:http://config-server:6001
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:6002/eureka/
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/founderlink_team_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: 1100
+      SPRING_RABBITMQ_HOST: rabbitmq
+      MANAGEMENT_ZIPKIN_TRACING_ENDPOINT: http://zipkin:9411/api/v2/spans
+      LOKI_URL: http://loki:3100
+    depends_on:
+      mysql:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+    networks:
+      - founderlink-net
+
+  messaging-service:
+    build: ./founderlink-messaging-service
+    container_name: founderlink-messaging-service
+    ports:
+      - "6009:6009"
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      SPRING_CONFIG_IMPORT: configserver:http://config-server:6001
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:6002/eureka/
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/founderlink_messaging_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: 1100
+      MANAGEMENT_ZIPKIN_TRACING_ENDPOINT: http://zipkin:9411/api/v2/spans
+      LOKI_URL: http://loki:3100
+    depends_on:
+      mysql:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+    networks:
+      - founderlink-net
+
+  notification-service:
+    build: ./founderlink-notification-service
+    container_name: founderlink-notification-service
+    ports:
+      - "6010:6010"
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      SPRING_CONFIG_IMPORT: configserver:http://config-server:6001
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:6002/eureka/
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/founderlink_notification_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: 1100
+      SPRING_RABBITMQ_HOST: rabbitmq
+      MANAGEMENT_ZIPKIN_TRACING_ENDPOINT: http://zipkin:9411/api/v2/spans
+      LOKI_URL: http://loki:3100
+    depends_on:
+      mysql:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+    networks:
+      - founderlink-net
+
+volumes:
+  mysql_data:
+  loki_data:
+  grafana_data:
+  sonar_postgres_data:
+  sonar_data:
+  sonar_extensions:
+  sonar_logs:
+
+
+
+networks:
+  founderlink-net:
+    driver: bridge

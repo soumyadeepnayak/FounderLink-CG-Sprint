@@ -1,0 +1,5 @@
+package com.founderlink.notificationservice.event;
+
+public class InvestmentCreatedEvent {
+
+}

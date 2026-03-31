@@ -1,0 +1,89 @@
+package com.founderlink.startupservice.dto;
+
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+
+public class StartupRequest {
+
+    @NotBlank(message = "Startup name is required")
+    private String startupName;
+
+    @NotBlank(message = "Domain is required")
+    private String domain;
+
+    @NotBlank(message = "Funding stage is required")
+    private String fundingStage;
+
+    @NotBlank(message = "Description is required")
+    private String description;
+
+    @Email(message = "Invalid founder email")
+    @NotBlank(message = "Founder email is required")
+    private String founderEmail;
+
+    @NotNull(message = "Valuation is required")
+    private Double valuation;
+
+    @NotBlank(message = "Location is required")
+    private String location;
+
+    public StartupRequest() {
+    }
+
+    public String getStartupName() {
+        return startupName;
+    }
+
+    public void setStartupName(String startupName) {
+        this.startupName = startupName;
+    }
+
+    public String getDomain() {
+        return domain;
+    }
+
+    public void setDomain(String domain) {
+        this.domain = domain;
+    }
+
+    public String getFundingStage() {
+        return fundingStage;
+    }
+
+    public void setFundingStage(String fundingStage) {
+        this.fundingStage = fundingStage;
+    }
+
+    public String getDescription() {
+        return description;
+    }
+
+    public void setDescription(String description) {
+        this.description = description;
+    }
+
+    public String getFounderEmail() {
+        return founderEmail;
+    }
+
+    public void setFounderEmail(String founderEmail) {
+        this.founderEmail = founderEmail;
+    }
+
+    public Double getValuation() {
+        return valuation;
+    }
+
+    public void setValuation(Double valuation) {
+        this.valuation = valuation;
+    }
+
+    public String getLocation() {
+        return location;
+    }
+
+    public void setLocation(String location) {
+        this.location = location;
+    }
+}

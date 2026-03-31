@@ -1,0 +1,14 @@
+package com.founderlink.investmentservice.repository;
+
+import java.util.List;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import com.founderlink.investmentservice.entity.Investment;
+
+public interface InvestmentRepository extends JpaRepository<Investment, Long> {
+    List<Investment> findByInvestorEmail(String investorEmail);
+    List<Investment> findByFounderEmail(String founderEmail);
+    List<Investment> findByStartupName(String startupName);
+    List<Investment> findByStatus(String status);
+}

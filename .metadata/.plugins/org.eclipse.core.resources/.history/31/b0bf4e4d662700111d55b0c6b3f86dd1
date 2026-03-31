@@ -1,0 +1,65 @@
+package com.founderlink.startupservice.controller;
+
+import java.util.List;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import com.founderlink.startupservice.dto.StartupRequest;
+import com.founderlink.startupservice.entity.Startup;
+import com.founderlink.startupservice.service.StartupService;
+
+import jakarta.validation.Valid;
+
+@RestController
+@RequestMapping("/api/startups")
+public class StartupController {
+
+    private final StartupService service;
+
+    public StartupController(StartupService service) {
+        this.service = service;
+    }
+
+    @PostMapping
+    public ResponseEntity<Startup> createStartup(@Valid @RequestBody StartupRequest request) {
+        return new ResponseEntity<>(service.createStartup(request), HttpStatus.CREATED);
+    }
+
+    @GetMapping
+    public ResponseEntity<List<Startup>> getAllStartups() {
+        return ResponseEntity.ok(service.getAllStartups());
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<Startup> getStartupById(@PathVariable Long id) {
+        return ResponseEntity.ok(service.getStartupById(id));
+    }
+
+    @GetMapping("/founder/{email}")
+    public ResponseEntity<List<Startup>> getByFounderEmail(@PathVariable("email") String email) {
+        return ResponseEntity.ok(service.getByFounderEmail(email));
+    }
+
+    @GetMapping("/domain/{domain}")
+    public ResponseEntity<List<Startup>> getByDomain(@PathVariable String domain) {
+        return ResponseEntity.ok(service.getByDomain(domain));
+    }
+
+    @GetMapping("/name/{startupName}")
+    public ResponseEntity<Startup> getByStartupNameExact(@PathVariable String startupName) {
+        return ResponseEntity.ok(service.getByStartupNameExact(startupName));
+    }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<Startup> updateStartup(@PathVariable Long id,
+                                                 @Valid @RequestBody StartupRequest request) {
+        return ResponseEntity.ok(service.updateStartup(id, request));
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<String> deleteStartup(@PathVariable Long id) {
+        return ResponseEntity.ok(service.deleteStartup(id));
+    }
+}

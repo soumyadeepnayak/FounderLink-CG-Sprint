@@ -1,0 +1,26 @@
+spring:
+  application:
+    name: founderlink-eureka-server
+  config:
+    import: optional:configserver:http://config-server:6001
+
+server:
+  port: 6002
+
+eureka:
+  instance:
+    hostname: eureka-server
+    prefer-ip-address: true
+  client:
+    register-with-eureka: false
+    fetch-registry: false
+    service-url:
+      defaultZone: http://eureka-server:6002/eureka/
+  server:
+    enable-self-preservation: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: "*"

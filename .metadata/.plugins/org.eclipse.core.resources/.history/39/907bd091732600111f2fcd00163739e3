@@ -1,0 +1,5 @@
+package com.founderlink.authservice.service;
+
+public class AuthService {
+
+}

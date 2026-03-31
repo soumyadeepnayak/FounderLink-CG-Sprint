@@ -1,0 +1,17 @@
+server:
+  port: 6002
+
+spring:
+  application:
+    name: founderlink-eureka-server
+
+eureka:
+  client:
+    register-with-eureka: false
+    fetch-registry: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: "*"

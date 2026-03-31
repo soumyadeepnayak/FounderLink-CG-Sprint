@@ -1,0 +1,66 @@
+server:
+  port: 6003
+
+spring:
+  application:
+    name: founderlink-api-gateway
+  cloud:
+    gateway:
+      discovery:
+        locator:
+          enabled: true
+          lower-case-service-id: true
+      routes:
+        - id: auth-service
+          uri: lb://founderlink-auth-service
+          predicates:
+            - Path=/api/auth/**
+        - id: user-service
+          uri: lb://founderlink-user-service
+          predicates:
+            - Path=/api/users/**
+        - id: startup-service
+          uri: lb://founderlink-startup-service
+          predicates:
+            - Path=/api/startups/**
+        - id: investment-service
+          uri: lb://founderlink-investment-service
+          predicates:
+            - Path=/api/investments/**
+        - id: team-service
+          uri: lb://founderlink-team-service
+          predicates:
+            - Path=/api/teams/**
+        - id: messaging-service
+          uri: lb://founderlink-messaging-service
+          predicates:
+            - Path=/api/messages/**
+        - id: notification-service
+          uri: lb://founderlink-notification-service
+          predicates:
+            - Path=/api/notifications/**
+
+eureka:
+  instance:
+    hostname: localhost
+    prefer-ip-address: true
+  client:
+    service-url:
+      defaultZone: http://localhost:6002/eureka/
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: "*"
+  tracing:
+    sampling:
+      probability: 1.0
+
+jwt:
+  secret: founderlinkSecretKeyFounderlinkSecretKey123456
+  expiration: 86400000
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html

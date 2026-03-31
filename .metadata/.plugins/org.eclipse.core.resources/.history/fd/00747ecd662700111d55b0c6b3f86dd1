@@ -1,0 +1,70 @@
+package com.founderlink.investmentservice.controller;
+
+import java.util.List;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import com.founderlink.investmentservice.dto.InvestmentRequest;
+import com.founderlink.investmentservice.entity.Investment;
+import com.founderlink.investmentservice.service.InvestmentService;
+
+import jakarta.validation.Valid;
+
+@RestController
+@RequestMapping("/api/investments")
+public class InvestmentController {
+
+    private final InvestmentService service;
+
+    public InvestmentController(InvestmentService service) {
+        this.service = service;
+    }
+
+    @PostMapping
+    public ResponseEntity<Investment> createInvestment(@Valid @RequestBody InvestmentRequest request) {
+        return new ResponseEntity<>(service.createInvestment(request), HttpStatus.CREATED);
+    }
+
+    @GetMapping
+    public ResponseEntity<List<Investment>> getAllInvestments() {
+        return ResponseEntity.ok(service.getAllInvestments());
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<Investment> getById(@PathVariable Long id) {
+        return ResponseEntity.ok(service.getById(id));
+    }
+
+    @GetMapping("/investor/{email}")
+    public ResponseEntity<List<Investment>> getByInvestorEmail(@PathVariable String email) {
+        return ResponseEntity.ok(service.getByInvestorEmail(email));
+    }
+
+    @GetMapping("/founder/{email}")
+    public ResponseEntity<List<Investment>> getByFounderEmail(@PathVariable String email) {
+        return ResponseEntity.ok(service.getByFounderEmail(email));
+    }
+
+    @GetMapping("/startup/{startupName}")
+    public ResponseEntity<List<Investment>> getByStartupName(@PathVariable String startupName) {
+        return ResponseEntity.ok(service.getByStartupName(startupName));
+    }
+
+    @GetMapping("/status/{status}")
+    public ResponseEntity<List<Investment>> getByStatus(@PathVariable String status) {
+        return ResponseEntity.ok(service.getByStatus(status));
+    }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<Investment> updateInvestment(@PathVariable Long id,
+                                                       @Valid @RequestBody InvestmentRequest request) {
+        return ResponseEntity.ok(service.updateInvestment(id, request));
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<String> deleteInvestment(@PathVariable Long id) {
+        return ResponseEntity.ok(service.deleteInvestment(id));
+    }
+}

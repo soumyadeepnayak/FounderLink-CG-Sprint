@@ -1,0 +1,5 @@
+package com.founderlink.teamservice.service;
+
+public class TeamMemberService {
+
+}

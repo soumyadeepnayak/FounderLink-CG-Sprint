@@ -1,0 +1,5 @@
+package com.founderlink.authservice.repository;
+
+public class UserRepository {
+
+}

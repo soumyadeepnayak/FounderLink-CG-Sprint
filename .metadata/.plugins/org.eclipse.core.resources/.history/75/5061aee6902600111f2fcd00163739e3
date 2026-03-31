@@ -1,0 +1,12 @@
+package com.founderlink.startupservice.repository;
+
+import java.util.List;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import com.founderlink.startupservice.entity.Startup;
+
+public interface StartupRepository extends JpaRepository<Startup, Long> {
+    List<Startup> findByFounderEmail(String founderEmail);
+    List<Startup> findByDomain(String domain);
+}

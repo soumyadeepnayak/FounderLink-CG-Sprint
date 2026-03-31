@@ -1,0 +1,64 @@
+package com.founderlink.notificationservice.consumer;
+
+import java.time.LocalDateTime;
+
+import org.springframework.amqp.rabbit.annotation.RabbitListener;
+import org.springframework.stereotype.Service;
+
+import com.founderlink.notificationservice.config.RabbitMQConfig;
+import com.founderlink.notificationservice.entity.Notification;
+import com.founderlink.notificationservice.event.InvestmentCreatedEvent;
+import com.founderlink.notificationservice.event.StartupCreatedEvent;
+import com.founderlink.notificationservice.event.TeamMemberAddedEvent;
+import com.founderlink.notificationservice.repository.NotificationRepository;
+
+@Service
+public class EventConsumer {
+
+    private final NotificationRepository repository;
+
+    public EventConsumer(NotificationRepository repository) {
+        this.repository = repository;
+    }
+
+    @RabbitListener(queues = RabbitMQConfig.STARTUP_QUEUE)
+    public void handleStartupCreated(StartupCreatedEvent event) {
+        Notification notification = new Notification();
+        notification.setUserEmail(event.getFounderEmail());
+        notification.setTitle("Startup Created");
+        notification.setMessage("Startup " + event.getStartupName() + " has been created in domain " + event.getDomain());
+        notification.setType("STARTUP");
+        notification.setRead(false);
+        notification.setCreatedAt(LocalDateTime.now());
+
+        repository.save(notification);
+    }
+
+    @RabbitListener(queues = RabbitMQConfig.INVESTMENT_QUEUE)
+    public void handleInvestmentCreated(InvestmentCreatedEvent event) {
+        Notification notification = new Notification();
+        notification.setUserEmail(event.getFounderEmail());
+        notification.setTitle("New Investment Offer");
+        notification.setMessage("Investment received for startup " + event.getStartupName()
+                + " worth " + event.getAmountOffered());
+        notification.setType("INVESTMENT");
+        notification.setRead(false);
+        notification.setCreatedAt(LocalDateTime.now());
+
+        repository.save(notification);
+    }
+
+    @RabbitListener(queues = RabbitMQConfig.TEAM_QUEUE)
+    public void handleTeamMemberAdded(TeamMemberAddedEvent event) {
+        Notification notification = new Notification();
+        notification.setUserEmail(event.getMemberEmail());
+        notification.setTitle("Team Added");
+        notification.setMessage("You have been added to startup " + event.getStartupName()
+                + " as " + event.getRole());
+        notification.setType("TEAM");
+        notification.setRead(false);
+        notification.setCreatedAt(LocalDateTime.now());
+
+        repository.save(notification);
+    }
+}

@@ -1,0 +1,23 @@
+server:
+  port: 6010
+
+spring:
+  application:
+    name: founderlink-notification-service
+
+  rabbitmq:
+    host: rabbitmq
+    port: 5672
+    username: guest
+    password: guest
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://eureka-server:6002/eureka/
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: "*"

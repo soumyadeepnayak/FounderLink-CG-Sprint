@@ -1,0 +1,36 @@
+server:
+  port: 6006
+
+spring:
+  application:
+    name: founderlink-startup-service
+
+  datasource:
+    url: jdbc:mysql://mysql:3306/founderlink_startup_db?createDatabaseIfNotExist=true&useSSL=false&serverTimezone=UTC
+    username: root
+    password: 1100
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+
+  rabbitmq:
+    host: rabbitmq
+    port: 5672
+    username: guest
+    password: guest
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://eureka-server:6002/eureka/
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: "*"

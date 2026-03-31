@@ -1,0 +1,5 @@
+package com.founderlink.messagingservice.dto;
+
+public class MessageRequest {
+
+}
